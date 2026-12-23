@@ -48,7 +48,8 @@ export default function App() {
         chatId=created.id; setActive(chatId);
       }
       if(user&&db&&chatId) await addDoc(collection(db,"users",user.uid,"chats",chatId,"messages"),{...userMsg,createdAt:serverTimestamp()});
-      const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history.slice(-20).map(({role,content})=>({role,content}))})});
+      const idToken = user ? await user.getIdToken() : null;
+      const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json",...(idToken?{Authorization:"Bearer "+idToken}:{})},body:JSON.stringify({messages:history.slice(-20).map(({role,content})=>({role,content}))})});
       const data=await response.json(); if(!response.ok)throw new Error(data.error||"AI-сервис недоступен.");
       const answer={role:"assistant",content:data.reply}; setMessages(old=>[...old,answer]);
       if(user&&db&&chatId){
